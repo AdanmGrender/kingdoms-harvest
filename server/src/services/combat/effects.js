@@ -2,8 +2,13 @@
 // sin azar del sistema (todo el azar sale de createRng(state)). Todo estado nuevo vive en
 // `state.fx`, que se crea de forma perezosa (sin pasivas ni estados el motor es el de F13).
 // Los números de balance viven en shared/gameConfig.js (HERO_PASSIVE_FX, COMBAT_FX).
-const { COMBAT_FX, HERO_PASSIVE_FX } = require('../../../../shared/gameConfig');
+const { COMBAT_FX, HERO_PASSIVE_FX, COMBAT_SYNERGIES, HERO_FACTIONS } = require('../../../../shared/gameConfig');
 const { createRng } = require('./rng');
+
+const isKnownStatusType = (type) => (
+  COMBAT_FX.statusTypes.includes(type)
+  || (COMBAT_SYNERGIES.extraStatusTypes || []).includes(type)
+);
 
 // ---------------------------------------------------------------------------
 // Unidades. Héroes: id `h<slot>`, vivos si `alive`. Enemigos: `e.id`, vivos si hp > 0.
@@ -44,7 +49,7 @@ function isControlImmune(s, unit) {
 // (tipo desconocido, unidad muerta/inexistente, o bloqueado por inmunidad). Mismo tipo y misma
 // fuente => refresca (dur mayor, value mayor), nunca acumula (R28).
 function applyStatus(s, unitId, spec, emit) {
-  if (!COMBAT_FX.statusTypes.includes(spec.type)) return null;
+  if (!isKnownStatusType(spec.type)) return null;
   const u = findUnit(s, unitId);
   if (!u || !isAlive(u)) return null;
   const src = spec.src ?? null;
@@ -141,7 +146,7 @@ function roundEnd(s, emit) {
     if (!u || !isAlive(u)) { delete s.fx.st[id]; continue; }
     const keep = [];
     for (const st of s.fx.st[id]) {
-      if (!COMBAT_FX.statusTypes.includes(st.type)) continue;
+      if (!isKnownStatusType(st.type)) continue;
       if (st.type === 'stun' || st.dur == null) { keep.push(st); continue; }
       st.dur -= 1;
       if (st.dur <= 0) {
@@ -270,8 +275,9 @@ function begin(s, round, emit) {
         }
       }
     }
+    const up = statusSum(s, uid, 'atkUp');
     const down = statusSum(s, uid, 'atkDown');
-    const atkFactor = (atkSum === 0 && down === 0) ? 1 : Math.max(0, 1 + atkSum - down);
+    const atkFactor = (atkSum === 0 && down === 0 && up === 0) ? 1 : Math.max(0, 1 + atkSum + up - down);
     const defDown = statusSum(s, target.id, 'defDown');
     return {
       mul: atkFactor * dmgMul * critMul,
@@ -352,11 +358,13 @@ function begin(s, round, emit) {
       }
     }
     const defDown = statusSum(s, uid, 'defDown');
+    const synDef = (defender.heroId != null && s.synergies && s.synergies.mult && s.synergies.mult.def)
+      ? s.synergies.mult.def : 1;
     return {
       dodged: false,
       raw: aDown === 0 ? raw : raw * Math.max(0, 1 - aDown),
-      def: (defSum === 0 && defDown === 0)
-        ? defender.def : Math.max(0, (defender.def || 0) * Math.max(0, 1 + defSum - defDown)),
+      def: (defSum === 0 && defDown === 0 && synDef === 1)
+        ? defender.def : Math.max(0, (defender.def || 0) * synDef * Math.max(0, 1 + defSum - defDown)),
       absorb: (d) => absorb(s, uid, d, emit),
     };
   }
@@ -371,8 +379,22 @@ function begin(s, round, emit) {
     }
   }
 
+  // F15: apoyo del paladín al disparar habilidad `shield` — chance determinista por aliado vivo de +ATK.
+  // Solo aplica a héroes reales del catálogo (preserva equivalencia v1/v2 con héroes sintéticos).
+  function applyPaladinSupport(caster) {
+    const cfg = COMBAT_SYNERGIES.paladinSupport;
+    if (!cfg || !cfg.chance || !cfg.atkBonus) return;
+    if (!caster || caster.heroId == null || !Object.prototype.hasOwnProperty.call(HERO_FACTIONS, caster.heroId)) return;
+    const src = heroUid(caster);
+    for (const ally of [...s.heroes].filter((h) => h.alive).sort((a, b) => a.slot - b.slot)) {
+      if (rng.float() < cfg.chance) {
+        applyStatus(s, heroUid(ally), { type: 'atkUp', value: cfg.atkBonus, dur: cfg.dur, src }, emit);
+      }
+    }
+  }
+
   return {
-    roundStart, attackMods, afterAttack, extraHit, incoming, afterHit,
+    roundStart, attackMods, afterAttack, extraHit, incoming, afterHit, applyPaladinSupport,
     skipsAction: (unitId) => skipsAction(s, unitId, emit),
     roundEnd: () => roundEnd(s, emit),
   };

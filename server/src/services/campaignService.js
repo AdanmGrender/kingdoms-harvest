@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { CAMPAIGN, HERO_SKILLS, SWEEP, COMBAT } = require('../../../shared/gameConfig');
 const { simulateRound } = require('./campaignSim');
 const { simulateRoundV2 } = require('./combat/engine');
+const { computeComposition, applyCompositionToHeroes, computeForecast } = require('./combat/synergies');
 
 // Lazy requires (evitan ciclos con token/hero/daily/pass services)
 let _token, _hero, _daily, _player, _pass, _codex;
@@ -121,20 +122,24 @@ const campaignService = {
     if (COMBAT.engineVersion !== 2) return state;
 
     // Motor v2: def/spd del héroe (la guarnición, heroId null, lleva 0), enemies[] con
-    // `enemy` como alias del principal, y semilla guardada en el estado (run reproducible).
+    // `enemy` como alias del principal, sinergias de composición y semilla reproducible.
     const statsBySlot = new Map((Array.isArray(squad) ? squad : []).map((h) => [h.slot, h.stats || {}]));
     for (const h of state.heroes) {
       const st = h.heroId == null ? {} : (statsBySlot.get(h.slot) || {});
       h.def = st.def ?? 0;
       h.spd = st.spd ?? 0;
     }
+    const synergies = computeComposition(state.heroes);
+    applyCompositionToHeroes(state.heroes, synergies);
     const seed = crypto.randomBytes(4).readUInt32BE(0);
     const src = Array.isArray(node.enemies) && node.enemies.length > 0 ? node.enemies : [node.enemy];
-    const enemies = src.map((e, i) => ({
-      id: `e${i}`, hp: e.hp, maxHp: e.hp, dps: e.dps, def: e.def ?? 0, spd: e.spd ?? 0,
-    }));
+    const enemies = src.map((e, i) => {
+      const out = { id: `e${i}`, hp: e.hp, maxHp: e.hp, dps: e.dps, def: e.def ?? 0, spd: e.spd ?? 0 };
+      if (e.class) out.class = e.class;
+      return out;
+    });
     return {
-      ...state, engine: 2, seed, rng: seed, events: [], eventsVersion: 1, enemies,
+      ...state, engine: 2, seed, rng: seed, events: [], eventsVersion: 1, enemies, synergies,
       enemy: { hp: enemies[0].hp, maxHp: enemies[0].maxHp, dps: enemies[0].dps },
     };
   },
@@ -258,6 +263,31 @@ const campaignService = {
   // Claim + premios ocurren en UNA transacción: si un award falla tras el
   // claim, el rollback revierte el cupo (retry recuperable) en vez de dejar
   // el cupo consumido sin recompensa.
+  // F15: pronóstico previo al combate usando las mismas reglas puras de synergies.js.
+  async getForecast(playerId, nodeId) {
+    const node = nodeById(nodeId);
+    if (!node) throw new Error('Nodo inexistente');
+    if (!isCombat(node)) throw new Error('Nodo sin combate');
+    let squad = [];
+    try { squad = await heroService().getSquad(playerId); }
+    catch { squad = []; }
+    const codexMult = await codexService().getAtkMult(playerId);
+    let heroes = (Array.isArray(squad) ? squad : [])
+      .filter((h) => !h.recovering)
+      .map((h) => ({
+        slot: h.slot, heroId: h.heroId, class: h.class, name: h.name,
+        atk: Math.round(h.stats.atk * codexMult), hp: h.stats.hp, maxHp: h.stats.hp,
+        def: h.stats.def ?? 0,
+      }));
+    if (heroes.length === 0) {
+      heroes = [{
+        slot: 1, heroId: null, class: 'warrior', name: 'Guarnición',
+        atk: Math.round(60 * codexMult), hp: 200, maxHp: 200, def: 0,
+      }];
+    }
+    return computeForecast(heroes, node);
+  },
+
   async sweepNode(playerId, nodeId) {
     const node = nodeById(nodeId);
     if (!node || !isCombat(node)) throw new Error('Nodo inválido para asalto');
