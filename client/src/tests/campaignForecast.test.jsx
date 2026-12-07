@@ -47,6 +47,16 @@ describe('OperationsMap — chip de pronóstico (R10)', () => {
     expect(chip.getAttribute('style') || '').not.toMatch(/gradient/i);
   });
 
+  it('refresca loadForecast al reabrir Operaciones aunque ya exista un pronóstico previo en caché', () => {
+    const loadForecast = vi.fn();
+    useGameStore.setState({
+      loadForecast,
+      campaignForecasts: { a1n3: { nodeId: 'a1n3', verdict: 'desventaja', powerRatio: 0.5, classAdvantage: 'neutral', activeBonuses: [] } },
+    });
+    render(<OperationsMap onClose={vi.fn()} />);
+    expect(loadForecast).toHaveBeenCalledWith('a1n3');
+  });
+
   it('degrada sin errores cuando aún no hay pronóstico', () => {
     render(<OperationsMap onClose={vi.fn()} />);
     expect(screen.queryByTestId('forecast-chip-a1n3')).toBeNull();

@@ -42,7 +42,7 @@ export default function OperationsMap({ onClose }) {
   useEffect(() => {
     if (!loadForecast || !Array.isArray(nodes)) return;
     const avail = nodes.find((n) => n.status === 'available' && SWEEPABLE_TYPES.includes(n.type));
-    if (avail && !forecasts[avail.id]) loadForecast(avail.id);
+    if (avail) loadForecast(avail.id);
   }, [nodes, loadForecast]);
 
   const handleTap = async (node) => {
