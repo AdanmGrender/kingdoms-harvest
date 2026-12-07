@@ -86,9 +86,10 @@ function applyCompositionToHeroes(heroes, comp) {
   }
 }
 
-// Pronóstico previo al combate usando las mismas reglas puras que el motor v2.
-function computeForecast(heroes, node) {
-  const comp = computeComposition(heroes);
+// Pronóstico previo al combate usando las mismas reglas puras que el motor activo.
+function computeForecast(heroes, node, opts = {}) {
+  const applySynergies = opts.applySynergies !== false;
+  const comp = applySynergies ? computeComposition(heroes) : { mult: { hp: 1, atk: 1, def: 1 }, activeBonuses: [] };
   const src = Array.isArray(node.enemies) && node.enemies.length > 0 ? node.enemies : [node.enemy];
   const enemyClasses = src.map((e) => e.class || null);
   const mainEnemyClass = enemyClasses[0] || null;
@@ -104,8 +105,8 @@ function computeForecast(heroes, node) {
     const isReal = h.heroId != null;
     const effAtk = isReal ? Math.round(h.atk * comp.mult.atk) : h.atk;
     const effHp = isReal ? Math.round(h.hp * comp.mult.hp) : h.hp;
-    const outMult = classDamageMult(h.class, mainEnemyClass);
-    const inMult = classDamageMult(mainEnemyClass, h.class);
+    const outMult = applySynergies ? classDamageMult(h.class, mainEnemyClass) : 1;
+    const inMult = applySynergies ? classDamageMult(mainEnemyClass, h.class) : 1;
     totalHeroAtk += effAtk * outMult;
     totalHeroHp += effHp;
     outgoingMultSum += outMult;

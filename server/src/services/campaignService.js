@@ -285,7 +285,7 @@ const campaignService = {
         atk: Math.round(60 * codexMult), hp: 200, maxHp: 200, def: 0,
       }];
     }
-    return computeForecast(heroes, node);
+    return computeForecast(heroes, node, { applySynergies: COMBAT.engineVersion === 2 });
   },
 
   async sweepNode(playerId, nodeId) {

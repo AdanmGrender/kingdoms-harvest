@@ -150,13 +150,17 @@ describe('F15 bonus por composición y facción (R4, R5)', () => {
     expect(heroes[2].atk).toBe(60);
   });
 
-  test('R5 + R9: _buildCombatState (v2) aplica composición y coincide con getForecast', async () => {
+  test('R5 + R9: _buildCombatState (v2) aplica composición y coincide con getForecast; v1 no acredita bonos inactivos', async () => {
     const P = 881501;
     await freshPlayerWithSquad(P, ['finn', 'lyra', 'fenn']); // 3 green_wardens → +10%
     const node = CAMPAIGN.find((n) => n.id === 'a1n3');
-    const forecast = await campaignService.getForecast(P, 'a1n3');
-    const state = await withEngine(2, () => campaignService._buildCombatState(P, node));
-    expect(state.synergies.activeBonuses).toEqual(forecast.activeBonuses);
+    const forecastV1 = await withEngine(1, () => campaignService.getForecast(P, 'a1n3'));
+    expect(forecastV1.activeBonuses).toEqual([]);
+    const [forecastV2, state] = await withEngine(2, () => Promise.all([
+      campaignService.getForecast(P, 'a1n3'),
+      campaignService._buildCombatState(P, node),
+    ]));
+    expect(state.synergies.activeBonuses).toEqual(forecastV2.activeBonuses);
     expect(state.synergies.mult.atk).toBeCloseTo(1.10);
   });
 });
