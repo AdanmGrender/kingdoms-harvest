@@ -351,9 +351,7 @@ body {
   gap: 6px;
   pointer-events: none;
 }
-/* Riel izquierdo: el Bastión lleva ícono de edificio de 40 px (ui_kit_b) + etiqueta de 12 px = ~55 px,
-   que no caben en los 44 px útiles de 52; los 6 botones suben a 64 de alto (128 → 542 px, sin pisar Operaciones). */
-.kh-rail--left { left: calc(8px + var(--kh-safe-left)); --kh-rail-h: 64px; }
+.kh-rail--left { left: calc(8px + var(--kh-safe-left)); }
 .kh-rail--right { right: calc(8px + var(--kh-safe-right)); }
 .kh-rail > .kh-iconbtn {
   box-sizing: border-box;

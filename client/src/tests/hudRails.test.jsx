@@ -57,10 +57,10 @@ describe('rieles sobre IconButton (R37)', () => {
     expect(EventBridge.emit).toHaveBeenCalledWith('camera:centerOnCastle');
   });
 
-  it('QuickActionsSidebar: 6 botones ≥44×44 y badge de misiones en kh-seal', () => {
+  it('QuickActionsSidebar: 5 botones ≥44×44 y badge de misiones en kh-seal', () => {
     const { container } = render(<QuickActionsSidebar />);
     const btns = container.querySelectorAll('button');
-    expect(btns).toHaveLength(6);
+    expect(btns).toHaveLength(5);
     btns.forEach((b) => expect(parseInt(b.style.minHeight, 10)).toBeGreaterThanOrEqual(44));
     expect(screen.getByText('1').style.backgroundColor).toBe('rgb(122, 31, 26)');
     fireEvent.click(screen.getByText('Misiones').closest('button'));
@@ -78,5 +78,20 @@ describe('rieles sobre IconButton (R37)', () => {
     expect(screen.getByText('—')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Tech').closest('button'));
     expect(useGameStore.getState().setOverlay).toHaveBeenCalledWith('meta', { tab: 'tech' });
+  });
+
+  it('HUD completo: sin etiquetas de botón duplicadas entre rieles y BottomNavBar', () => {
+    const { container } = render(
+      <>
+        <QuickActionsSidebar />
+        <EventSidebar />
+        <SocialSidebar />
+        <BottomNavBar />
+      </>
+    );
+    const labels = [...container.querySelectorAll('button')]
+      .map((b) => b.textContent.trim())
+      .filter((t) => t && t !== '—');
+    expect(new Set(labels).size).toBe(labels.length);
   });
 });

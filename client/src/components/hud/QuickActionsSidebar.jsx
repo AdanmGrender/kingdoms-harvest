@@ -8,7 +8,6 @@ import IconButton from '../ui/IconButton';
 import { KH } from '../ui/kitPieces';
 
 const ACTIONS = [
-  { id: 'castle', sprite: 'castle', label: 'Bastión', color: KH.brass, iconSize: 40 }, // edificio: >= 40 px (ui_kit_b)
   { id: 'waves', sprite: 'tide', label: 'Marea', color: KH.seal },
   { id: 'missions', sprite: 'scroll', label: 'Misiones', color: KH.brass, badge: 3 },
   { id: 'build', sprite: 'blueprint', label: 'Construir', color: KH.ember },
@@ -24,9 +23,6 @@ export default function QuickActionsSidebar() {
 
   const handleAction = (id) => {
     switch (id) {
-      case 'castle':
-        EventBridge.emit('camera:centerOnCastle');
-        break;
       case 'waves':
         setOverlay('waves', {});
         break;
