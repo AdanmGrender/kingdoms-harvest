@@ -36,11 +36,11 @@ router.post('/step', telegramAuth, validate({
 
 router.get('/forecast/:nodeId', telegramAuth, async (req, res) => {
   try {
-    const nodeId = typeof req.params.nodeId === 'string' ? req.params.nodeId.trim() : '';
-    if (!nodeId || nodeId.length > 40) {
+    const raw = req.params.nodeId;
+    if (typeof raw !== 'string' || raw.length === 0 || raw.length > 40 || !/^[a-zA-Z0-9_-]+$/.test(raw)) {
       return res.status(400).json({ error: 'nodeId inválido' });
     }
-    res.json(await campaignService.getForecast(req.playerId, nodeId));
+    res.json(await campaignService.getForecast(req.playerId, raw));
   } catch (error) { res.status(400).json({ error: safeErrorMessage(error) }); }
 });
 

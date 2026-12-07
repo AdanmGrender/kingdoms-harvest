@@ -63,5 +63,11 @@ describe('GET /api/campaign/forecast/:nodeId (R8)', () => {
       headers: { 'x-skip-auth': 'true' },
     });
     expect(rManage.status).toBe(400);
+
+    const padded = encodeURIComponent(`${' '.repeat(45)}a1n3`);
+    const rPadded = await fetch(`${baseUrl}/api/campaign/forecast/${padded}`, {
+      headers: { 'x-skip-auth': 'true' },
+    });
+    expect(rPadded.status).toBe(400);
   });
 });
