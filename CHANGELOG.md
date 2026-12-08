@@ -8,6 +8,7 @@ La historia anterior al harness (2026-10-20) está en `git log` y en
 ## [Unreleased]
 
 ### Changed
+- Activación del motor de combate v2 (`COMBAT.engineVersion = 2`): todos los combates nuevos de campaña corren con motor v2 (F13), pasivas/estados (F14) y sinergias/pronóstico (F15); runs v1 previos siguen resolviéndose en v1
 - Resto de pantallas en estilo B (B4) (`pantallas_b`)
 
 ### Fixed

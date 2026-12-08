@@ -85,14 +85,14 @@ describe('forma de los datos', () => {
     }
   });
 
-  test('COMBAT_FX: forma y COMBAT intacto (engineVersion 1)', () => {
+  test('COMBAT_FX: forma y COMBAT activo (engineVersion 2)', () => {
     expect(COMBAT_FX.statusTypes).toEqual(['stun', 'burn', 'poison', 'defDown', 'atkDown', 'shield', 'immune']);
     expect(COMBAT_FX.controlTypes).toEqual(['stun']);
     expect(COMBAT_FX.critMult).toBe(1.5);
     expect(COMBAT_FX.dotMinDamage).toBe(1);
     expect(COMBAT_FX.rangedValue).toBe('ranged');
     expect(Object.keys(COMBAT).sort()).toEqual(['defK', 'engineVersion', 'threat']);
-    expect(COMBAT.engineVersion).toBe(1);
+    expect(COMBAT.engineVersion).toBe(2);
   });
 
   test('valores de balance de las 18 pasivas = texto (design §4.2)', () => {
