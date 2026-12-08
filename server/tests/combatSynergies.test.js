@@ -44,7 +44,7 @@ describe('F15 datos e invariantes R-ND', () => {
     for (const fac of Object.values(HERO_FACTIONS)) {
       expect(validFactions.has(fac)).toBe(true);
     }
-    expect(COMBAT.engineVersion).toBe(1);
+    expect(COMBAT.engineVersion).toBe(2);
     expect(Object.keys(COMBAT).sort()).toEqual(['defK', 'engineVersion', 'threat']);
     expect(COMBAT_FX.statusTypes).toEqual(['stun', 'burn', 'poison', 'defDown', 'atkDown', 'shield', 'immune']);
   });

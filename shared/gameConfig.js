@@ -1152,7 +1152,7 @@ const CODEX = { heroesPerStep: 3, atkPerStep: 0.01, maxSteps: 6 };
 // Motor de combate de campaña. engineVersion 1 = campaignSim.js (v1); 2 = combat/engine.js.
 // Pasar a 2 es decisión del owner, en commit propio. Volver a 1 revierte para runs nuevos.
 const COMBAT = {
-  engineVersion: 1,
+  engineVersion: 2,
   defK: 100,                                   // daño = raw × K/(K+DEF)
   threat: { warrior: 1.5, paladin: 1.3, rogue: 1.0, ranger: 0.7, mage: 0.5 },
 };

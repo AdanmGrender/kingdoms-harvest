@@ -53,8 +53,7 @@ describe('estado inicial según COMBAT.engineVersion', () => {
   test('R22: con engineVersion 1 el estado es literalmente el de v1', async () => {
     const P = 960001;
     await reachA1n3(P);
-    expect(COMBAT.engineVersion).toBe(1);
-    const run = await campaignService.enterNode(P, 'a1n3');
+    const run = await withEngine(1, () => campaignService.enterNode(P, 'a1n3'));
     expect(Object.keys(run.state).sort()).toEqual(['enemy', 'heroes', 'isBoss', 'log', 'maxRounds', 'round', 'shield']);
     expect(run.state.enemy).toEqual({ hp: 400, maxHp: 400, dps: run.state.enemy.dps });
     expect(run.state.heroes[0].def).toBeUndefined();
@@ -137,7 +136,7 @@ describe('selector de motor por state.engine', () => {
   test('un run viejo sin state.engine corre en v1', async () => {
     const P = 960011;
     await reachA1n3(P, true);
-    const run = await campaignService.enterNode(P, 'a1n3');
+    const run = await withEngine(1, () => campaignService.enterNode(P, 'a1n3'));
     const r = await campaignService.resolveStep(P, run.runId, { type: 'advance' });
     expect(r.state.events).toBeUndefined();
   });
@@ -201,6 +200,6 @@ describe('R28: embudo de balance con v2', () => {
       const r4 = await runToEnd(P, run4.runId);
       expect(r4.result).toBe('defeat');
     });
-    expect(COMBAT.engineVersion).toBe(1);
+    expect(COMBAT.engineVersion).toBe(2);
   });
 });

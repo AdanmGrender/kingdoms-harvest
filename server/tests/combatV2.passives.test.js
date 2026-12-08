@@ -423,7 +423,7 @@ describe('determinismo, compat y datos (T8)', () => {
     expect(Object.keys(s.heroes[0]).sort()).toEqual(Object.keys(squad().heroes[0]).sort());
     expect(Object.keys(s.log[0]).sort()).toEqual(['enemies', 'enemyHp', 'eventRange', 'heroes', 'result', 'round']);
     expect(Object.keys(s.enemy).sort()).toEqual(['dps', 'hp', 'id', 'maxHp', 'def', 'spd'].sort());
-    expect(COMBAT.engineVersion).toBe(1);
+    expect(COMBAT.engineVersion).toBe(2);
   });
 
   test('las 18 pasivas juegan una ronda de nodo a1n3/a1n4 sin lanzar y sin tocar CAMPAIGN (R39)', () => {

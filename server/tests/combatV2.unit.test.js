@@ -14,8 +14,8 @@ function mulberry32(a) {
 }
 
 describe('COMBAT config (T1)', () => {
-  test('forma y defaults: engineVersion 1, defK 100, amenaza por clase', () => {
-    expect(COMBAT.engineVersion).toBe(1); // R-ND3
+  test('forma y defaults: engineVersion 2, defK 100, amenaza por clase', () => {
+    expect(COMBAT.engineVersion).toBe(2);
     expect(COMBAT.defK).toBe(100);
     expect(Object.keys(COMBAT.threat).sort()).toEqual(['mage', 'paladin', 'ranger', 'rogue', 'warrior']);
     for (const v of Object.values(COMBAT.threat)) expect(typeof v).toBe('number');
