@@ -34,6 +34,16 @@ router.post('/step', telegramAuth, validate({
   } catch (error) { res.status(400).json({ error: safeErrorMessage(error) }); }
 });
 
+router.get('/forecast/:nodeId', telegramAuth, async (req, res) => {
+  try {
+    const raw = req.params.nodeId;
+    if (typeof raw !== 'string' || raw.length === 0 || raw.length > 40 || !/^[a-zA-Z0-9_-]+$/.test(raw)) {
+      return res.status(400).json({ error: 'nodeId inválido' });
+    }
+    res.json(await campaignService.getForecast(req.playerId, raw));
+  } catch (error) { res.status(400).json({ error: safeErrorMessage(error) }); }
+});
+
 router.post('/sweep', telegramAuth, validate({
   nodeId: { type: 'string', required: true, maxLength: 40 },
 }), async (req, res) => {

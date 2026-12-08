@@ -5,6 +5,7 @@ const { COMBAT } = require('../../../../shared/gameConfig');
 const { ENERGY_MAX, ENERGY_PER_ROUND } = require('../campaignSim');
 const { mitigate } = require('./damage');
 const { principalEnemy, heroTargetOrder, actorOrder } = require('./targeting');
+const { classDamageMult } = require('./synergies');
 const effects = require('./effects');
 
 const heroId = (h) => `h${h.slot}`;
@@ -41,15 +42,18 @@ function simulateRoundV2(state, action) {
     let m = null;
     if (sk.type === 'damage') {
       m = fx.attackMods(hero, target, { skill: true });
-      value = mitigate(hero.atk * sk.mult * m.mul, m.defOf(target.def), K);
+      const tri = classDamageMult(hero.class, target.class);
+      value = mitigate(hero.atk * sk.mult * m.mul * tri, m.defOf(target.def), K);
       target.hp -= value;
     } else if (sk.type === 'execute') {
       m = fx.attackMods(hero, target, { skill: true });
-      value = mitigate(hero.atk * (s.isBoss ? 4 : 2) * m.mul, m.defOf(target.def), K);
+      const tri = classDamageMult(hero.class, target.class);
+      value = mitigate(hero.atk * (s.isBoss ? 4 : 2) * m.mul * tri, m.defOf(target.def), K);
       target.hp -= value;
     } else if (sk.type === 'shield') {
       s.shield = sk.mult; // reduce los golpes enemigos de ESTA ronda
       value = sk.mult;
+      fx.applyPaladinSupport(hero);
     }
     if (m) fx.afterAttack(hero, target, m);
     hero.energy = 0;
@@ -70,7 +74,8 @@ function simulateRoundV2(state, action) {
           for (let strike = 0; strike < 2; strike++) {
             const target = principalEnemy(s.enemies);
             const m = fx.attackMods(a, target, { skill: false });
-            const dmg = mitigate(a.atk * m.mul, m.defOf(target.def), K);
+            const tri = classDamageMult(a.class, target.class);
+            const dmg = mitigate(a.atk * m.mul * tri, m.defOf(target.def), K);
             target.hp -= dmg;
             fx.afterAttack(a, target, m);
             emit(heroId(a), target.id, 'hit', dmg, { hp: Math.max(0, target.hp) });
@@ -86,7 +91,8 @@ function simulateRoundV2(state, action) {
         if (fx.skipsAction(a.id)) continue; // aturdido
         const order = heroTargetOrder(s.heroes, COMBAT.threat);
         if (order.length === 0) continue;
-        const inc = fx.incoming(a, order[0], a.dps * (1 - (s.shield || 0)));
+        const triIn = classDamageMult(a.class, order[0].class);
+        const inc = fx.incoming(a, order[0], a.dps * (1 - (s.shield || 0)) * triIn);
         if (inc.dodged) {
           emit(a.id, heroId(order[0]), 'hit', 0, { hp: Math.max(0, order[0].hp) });
           continue;

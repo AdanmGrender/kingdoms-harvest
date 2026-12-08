@@ -1206,6 +1206,46 @@ const COMBAT_FX = {
   rangedValue: 'ranged',          // valor de enemy.range que cuenta como "a distancia"
 };
 
+// F15 (combate_sinergias): facción por héroe (usa ids de FACTIONS) y constantes de
+// triángulo de clases, bonus por composición, apoyo del paladín y pronóstico.
+// Exports separados de HEROES/COMBAT/COMBAT_FX para preservar R-ND8 y tests existentes.
+const HERO_FACTIONS = {
+  thorin: 'knights_of_dawn', viktor: 'knights_of_dawn', seraph: 'knights_of_dawn',
+  serafina: 'knights_of_dawn', aria: 'knights_of_dawn',
+  varok: 'iron_legion', gorr: 'iron_legion', kryx: 'iron_legion', morghal: 'iron_legion',
+  shadow: 'shadow_merchants', vex: 'shadow_merchants', nyx: 'shadow_merchants',
+  zara: 'shadow_merchants', azyra: 'shadow_merchants',
+  finn: 'green_wardens', elena: 'green_wardens', lyra: 'green_wardens', fenn: 'green_wardens',
+};
+
+const COMBAT_SYNERGIES = {
+  classTriangle: {
+    beats: { warrior: 'ranger', ranger: 'mage', mage: 'warrior' },
+    advantageTakenMult: 0.80,
+  },
+  compositionBonus: {
+    sameClass:   { 2: 0.05, 3: 0.10, 4: 0.15, 5: 0.20 },
+    sameFaction: { 2: 0.05, 3: 0.10, 4: 0.15, 5: 0.20 },
+  },
+  balancedBonus: {
+    tanks: ['warrior', 'paladin'],
+    damage: ['rogue', 'ranger', 'mage'],
+    support: ['paladin'],
+    minHeroes: 3,
+    bonus: 0.08,
+  },
+  paladinSupport: {
+    chance: 0.50,
+    atkBonus: 0.15,
+    dur: 2,
+  },
+  extraStatusTypes: ['atkUp'],
+  forecast: {
+    advantageMinRatio: 1.15,
+    evenMinRatio: 0.85,
+  },
+};
+
 module.exports = {
   SEASONS,
   SEASON_DURATION_MS,
@@ -1251,4 +1291,6 @@ module.exports = {
   COMBAT,
   HERO_PASSIVE_FX,
   COMBAT_FX,
+  HERO_FACTIONS,
+  COMBAT_SYNERGIES,
 };

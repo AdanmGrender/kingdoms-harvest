@@ -1,6 +1,13 @@
 import { useEffect, Fragment } from 'react';
 import useGameStore from '../../store/gameStore';
 import SpriteIcon from '../ui/SpriteIcon';
+import { KH } from '../ui/kitPieces';
+
+const FORECAST_STYLE = {
+  ventaja:    { label: 'Ventaja',    bg: KH.ink, border: KH.macula, color: KH.bone },
+  parejo:     { label: 'Parejo',     bg: KH.ink, border: KH.brass,  color: KH['brass-light'] },
+  desventaja: { label: 'Desventaja', bg: KH.ink, border: KH.seal,   color: KH.bone },
+};
 
 // Ícono grim del sheet IA por tipo de nodo (nombre de sprite de la hoja B)
 const TYPE_ICON = {
@@ -21,14 +28,22 @@ const SWEEPABLE_TYPES = ['combat', 'wave', 'boss'];
 
 export default function OperationsMap({ onClose }) {
   const nodes = useGameStore((s) => s.campaignNodes);
+  const forecasts = useGameStore((s) => s.campaignForecasts) || {};
   const sweepsLeft = useGameStore((s) => s.sweepsLeft);
   const loadCampaignMap = useGameStore((s) => s.loadCampaignMap);
+  const loadForecast = useGameStore((s) => s.loadForecast);
   const enterNode = useGameStore((s) => s.enterNode);
   const sweepNode = useGameStore((s) => s.sweepNode);
   const setOverlay = useGameStore((s) => s.setOverlay);
   const addNotification = useGameStore((s) => s.addNotification);
 
   useEffect(() => { loadCampaignMap(); }, [loadCampaignMap]);
+
+  useEffect(() => {
+    if (!loadForecast || !Array.isArray(nodes)) return;
+    const avail = nodes.find((n) => n.status === 'available' && SWEEPABLE_TYPES.includes(n.type));
+    if (avail) loadForecast(avail.id);
+  }, [nodes, loadForecast]);
 
   const handleTap = async (node) => {
     if (node.status === 'locked') return;
@@ -100,7 +115,22 @@ export default function OperationsMap({ onClose }) {
                     />
                     <div className="flex-1 text-left">
                       <p className="text-white text-sm font-semibold">{node.name}</p>
-                      <p className="text-gray-400 text-[10px] uppercase">{NODE_TYPE_LABEL[node.type] ?? node.type}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-gray-400 text-[10px] uppercase">{NODE_TYPE_LABEL[node.type] ?? node.type}</p>
+                        {!locked && !cleared && forecasts[node.id] && FORECAST_STYLE[forecasts[node.id].verdict] && (
+                          <span
+                            data-testid={`forecast-chip-${node.id}`}
+                            className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                            style={{
+                              backgroundColor: FORECAST_STYLE[forecasts[node.id].verdict].bg,
+                              border: `1px solid ${FORECAST_STYLE[forecasts[node.id].verdict].border}`,
+                              color: FORECAST_STYLE[forecasts[node.id].verdict].color,
+                            }}
+                          >
+                            {FORECAST_STYLE[forecasts[node.id].verdict].label}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     {cleared
                       ? <SpriteIcon name="check" size={28} />

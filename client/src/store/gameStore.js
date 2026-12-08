@@ -162,6 +162,7 @@ const useGameStore = create((set, get) => ({
 
   // ── Campaña (hub + instancias) ──────────────────────────────────────────
   campaignNodes: [],
+  campaignForecasts: {}, // { [nodeId]: { verdict, powerRatio, classAdvantage, activeBonuses } }
   activeRun: null, // { runId, node, state } durante un combate
   sweepsLeft: 0, // F1: cupo diario de "Asalto rápido" restante
 
@@ -171,6 +172,16 @@ const useGameStore = create((set, get) => ({
       set({ campaignNodes: data.nodes, sweepsLeft: data.sweepsLeft ?? 0 });
       return data.nodes;
     } catch (e) { console.error('loadCampaignMap', e); return []; }
+  },
+
+  // F15: pronóstico previo al combate para un nodo combat/wave/boss.
+  loadForecast: async (nodeId) => {
+    if (!nodeId) return null;
+    try {
+      const { data } = await api.get(`/campaign/forecast/${encodeURIComponent(nodeId)}`);
+      set((s) => ({ campaignForecasts: { ...s.campaignForecasts, [nodeId]: data } }));
+      return data;
+    } catch { return null; }
   },
 
   // F1: re-farmea un nodo combat/wave/boss ya limpiado (60% recursos + 1 KH,
