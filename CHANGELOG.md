@@ -15,6 +15,7 @@ La historia anterior al harness (2026-10-20) está en `git log` y en
 - Textos duplicados y en inglés en menú, operaciones e investigación (`fix_textos_ui`)
 
 ### Added
+- Aldeanos con oficio (`aldeanos_oficio`): rasgo con lore (`VILLAGER_TRAITS`), estrellas y XP (`035_villager_profession.js`), multiplicador compartido `villagerBonusForBuilding` en `gameTick` e `idleService` (`1.0` sin aldeanos o con oficio incompatible, hasta `+50%` por edificio) y vista de rasgo/estrellas/bonus en `VillagerPanel`
 - Sinergias del combate v2 (`combate_sinergias`): triángulo de clases (`warrior > ranger > mage > warrior`, −20% daño recibido), bonus por composición/facción/equipo balanceado (`HERO_FACTIONS`, `COMBAT_SYNERGIES`), apoyo determinista del paladín (`atkUp`), endpoint `GET /api/campaign/forecast/:nodeId` y chip de pronóstico en el mapa de operaciones
 - Combate de campaña con la escena B (B2) (`combate_b`)
 - Pasivas de héroe y estados con duración en el motor v2: las 18 pasivas pasan de texto a lógica de combate (datos `HERO_PASSIVE_FX`/`COMBAT_FX`), estados `stun`/`burn`/`poison`/`defDown`/`atkDown`/`shield`/`immune` y eventos `passive`/`status`/`dot`/`heal`; el texto `passive` no cambia. Lyra y Finn quedan inertes en campaña hasta que los enemigos tengan `def`/`range` (F15–F17) (`combate_pasivas_estados`)

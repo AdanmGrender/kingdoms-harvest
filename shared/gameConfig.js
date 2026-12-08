@@ -620,6 +620,25 @@ const VILLAGER_NAMES = [
   'Remus', 'Zora', 'Halix', 'Mira', 'Oskan', 'Yeva',
 ];
 
+// F18 (aldeanos_oficio): bonus de producción por oficio, estrellas y rasgos.
+const VILLAGER_PROFESSION = {
+  baseOfficeBonus: 0.10,
+  perStarBonus: 0.05,
+  maxStars: 3,
+  xpPerStar: [0, 100, 300, 600],
+  xpPerWorkTick: 10,
+  maxBuildingBonus: 0.50,
+};
+
+const VILLAGER_TRAITS = {
+  diligent: { id: 'diligent', name: 'Incansable', bonus: 0.05, lore: 'Trabaja del alba al toque de queda sin soltar la herramienta.' },
+  meticulous: { id: 'meticulous', name: 'Meticuloso', bonus: 0.04, lore: 'No deja grano perdido ni veta sin apurar.' },
+  frugal: { id: 'frugal', name: 'Sobrio', bonus: 0.03, lore: 'Saca provecho donde otros solo ven ceniza.' },
+  veteran: { id: 'veteran', name: 'Curtido', bonus: 0.05, lore: 'Sobrevivió a dos asedios; el frío ya no le frena las manos.' },
+  stoic: { id: 'stoic', name: 'Estoico', bonus: 0.02, lore: 'Calla ante la tormenta y mantiene el ritmo del taller.' },
+  apprentice: { id: 'apprentice', name: 'Aprendiz', bonus: 0.00, lore: 'Aún mide el pulso del oficio, pero aprende con cada jornada.' },
+};
+
 // Day cycle: 10 real minutes = 1 game day
 const DAY_CYCLE = {
   dayDurationMs: 10 * 60 * 1000,
@@ -1261,6 +1280,8 @@ module.exports = {
   STARTER_RESOURCES,
   VILLAGER_ROLES,
   VILLAGER_NAMES,
+  VILLAGER_PROFESSION,
+  VILLAGER_TRAITS,
   DAY_CYCLE,
   SIEGE_ABILITIES,
   SIEGE_CONFIG,
