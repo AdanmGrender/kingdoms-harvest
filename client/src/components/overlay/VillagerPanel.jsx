@@ -50,6 +50,10 @@ export default function VillagerPanel({ data, onClose }) {
   const state = STATE_LABELS[data.state] || { icon: 'exclamation', label: data.state || 'idle' };
   const hunger = data.hunger ?? 100;
   const happiness = data.happiness ?? 100;
+  const stars = Math.max(0, Math.min(3, Number(data.stars) || 0));
+  const officeBonusPct = Number(data.officeBonusPct) || 0;
+  const traitName = data.traitName || null;
+  const traitLore = data.traitLore || null;
 
   const handleAssign = async (buildingId) => {
     try {
@@ -92,7 +96,28 @@ export default function VillagerPanel({ data, onClose }) {
         <div className="text-gray-400">
           Estado: <span className="text-white"><SpriteIcon name={state.icon} size={28} /> {state.label}</span>
         </div>
+        <div className="text-gray-400" data-testid="villager-stars">
+          Estrellas: <span className="text-amber-300">{stars}/3</span>
+        </div>
+        <div className="text-gray-400" data-testid="villager-office-bonus">
+          Oficio:{' '}
+          <span className={officeBonusPct > 0 ? 'text-emerald-300 font-semibold' : 'text-stone-400'}>
+            {officeBonusPct > 0 ? `+${officeBonusPct}% producción` : 'Sin bonus de oficio'}
+          </span>
+        </div>
       </div>
+
+      {/* Rasgo y lore */}
+      {(traitName || traitLore) && (
+        <div className="mb-3 px-2.5 py-2 rounded bg-stone-900/70 border border-stone-700/60 text-xs" data-testid="villager-trait">
+          {traitName && (
+            <div className="text-amber-200 font-semibold">{traitName}</div>
+          )}
+          {traitLore && (
+            <p className="text-stone-300 italic mt-0.5">{traitLore}</p>
+          )}
+        </div>
+      )}
 
       {/* Stats bars */}
       <div className="space-y-1 mb-3">

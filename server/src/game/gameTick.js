@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const db = require('../config/database');
 const dailyTaskService = require('../services/dailyTaskService');
 const { BUILDINGS, DAY_CYCLE } = require('../../../shared/gameConfig');
+const { villagerBonusForBuilding } = require('../services/villagerBonus');
 const { getBot } = require('../bot/telegramBot');
 
 // Cache of player_id → notif_enabled to avoid hammering the players table
@@ -154,18 +155,28 @@ async function _processTickInner() {
       playerBuildings[b.player_id].push(b);
     }
 
+    // F18: cargar aldeanos asignados en una sola consulta agrupada por jugador
+    const assignedVillagers = await db('villagers').whereNotNull('assigned_building_id');
+    const playerVillagers = {};
+    for (const v of assignedVillagers) {
+      if (!playerVillagers[v.player_id]) playerVillagers[v.player_id] = [];
+      playerVillagers[v.player_id].push(v);
+    }
+
     for (const [playerId, buildings] of Object.entries(playerBuildings)) {
       const totalProduction = {};
+      const pVillagers = playerVillagers[playerId] || [];
 
       for (const b of buildings) {
         const config = BUILDINGS[b.building_id];
         if (!config?.produces) continue;
 
         // Production rate is per hour, tick runs every minute
-        // Scale by building level
+        // Scale by building level and compatible assigned villager bonus (1.0 if none)
         const levelMultiplier = 1 + (b.level - 1) * 0.25;
+        const villagerMult = villagerBonusForBuilding(b, pVillagers);
         for (const [resource, ratePerHour] of Object.entries(config.produces)) {
-          const perMinute = (ratePerHour * levelMultiplier) / 60;
+          const perMinute = (ratePerHour * levelMultiplier * villagerMult) / 60;
           totalProduction[resource] = (totalProduction[resource] || 0) + perMinute;
         }
       }

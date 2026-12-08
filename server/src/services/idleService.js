@@ -16,6 +16,7 @@
  */
 const db = require('../config/database');
 const { BUILDINGS } = require('../../../shared/gameConfig');
+const { villagerBonusForBuilding } = require('./villagerBonus');
 
 const MIN_AWAY_MS = 5 * 60 * 1000;          // ausencias < 5 min no generan reporte
 const OFFLINE_CAP_MS = 12 * 60 * 60 * 1000; // cap de producción offline: 12h
@@ -57,14 +58,18 @@ const idleService = {
   async computeHourlyRates(playerId) {
     const buildings = await db('player_buildings')
       .where({ player_id: playerId, is_building: false });
+    const villagers = await db('villagers')
+      .where('player_id', playerId)
+      .whereNotNull('assigned_building_id');
 
     const rates = {};
     for (const b of buildings) {
       const config = BUILDINGS[b.building_id];
       if (!config?.produces) continue;
       const levelMultiplier = 1 + (b.level - 1) * 0.25;
+      const villagerMult = villagerBonusForBuilding(b, villagers);
       for (const [resource, ratePerHour] of Object.entries(config.produces)) {
-        rates[resource] = (rates[resource] || 0) + ratePerHour * levelMultiplier;
+        rates[resource] = (rates[resource] || 0) + ratePerHour * levelMultiplier * villagerMult;
       }
     }
     return rates;

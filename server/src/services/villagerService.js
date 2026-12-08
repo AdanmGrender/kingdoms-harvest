@@ -1,27 +1,53 @@
 const crypto = require('crypto');
 const db = require('../config/database');
-const { VILLAGER_ROLES, VILLAGER_NAMES, BUILDINGS } = require('../../../shared/gameConfig');
+const {
+  VILLAGER_ROLES, VILLAGER_NAMES, VILLAGER_PROFESSION, VILLAGER_TRAITS, BUILDINGS,
+} = require('../../../shared/gameConfig');
+const {
+  matchesProfession, villagerContribution, starsForXp,
+} = require('./villagerBonus');
 
 // Fractional production accumulators: villagerId:resource → sub-integer remainder
 const villagerAccumulators = {};
 
 const villagerService = {
   async getVillagers(playerId) {
-    return db('villagers').where('player_id', playerId);
+    const rows = await db('villagers').where('player_id', playerId);
+    if (rows.length === 0) return rows;
+    const buildings = await db('player_buildings').where('player_id', playerId);
+    const bMap = new Map(buildings.map((b) => [b.id, b.building_id]));
+    return rows.map((v) => {
+      const traitCfg = v.trait ? VILLAGER_TRAITS[v.trait] : null;
+      const bType = v.assigned_building_id ? bMap.get(v.assigned_building_id) : null;
+      const contrib = bType ? villagerContribution(v, bType) : 0;
+      return {
+        ...v,
+        stars: Number(v.stars) || 0,
+        xp: Number(v.xp) || 0,
+        traitName: traitCfg ? traitCfg.name : null,
+        traitLore: traitCfg ? traitCfg.lore : null,
+        officeBonusPct: Math.round(contrib * 100),
+      };
+    });
   },
 
   async spawnVillager(playerId, role = 'farmer') {
     const roleConfig = VILLAGER_ROLES[role];
     if (!roleConfig) throw new Error('Rol de aldeano no válido');
 
-    // Pick a random name
+    // Pick a random name and trait
     const name = VILLAGER_NAMES[Math.floor(crypto.randomInt(0, VILLAGER_NAMES.length))];
+    const traitKeys = Object.keys(VILLAGER_TRAITS);
+    const trait = traitKeys[crypto.randomInt(0, traitKeys.length)];
 
     const now = new Date().toISOString();
     await db('villagers').insert({
       player_id: playerId,
       name,
       role,
+      trait,
+      stars: 0,
+      xp: 0,
       state: 'idle',
       hunger: 100,
       happiness: 100,
@@ -93,6 +119,14 @@ const villagerService = {
     for (const v of workingVillagers) {
       const building = await db('player_buildings').where('id', v.assigned_building_id).first();
       const config = building ? BUILDINGS[building.building_id] : null;
+
+      // F18: progresión de experiencia y estrellas cuando trabaja en un edificio de su oficio
+      if (building && matchesProfession(v, building.building_id)) {
+        const nextXp = (Number(v.xp) || 0) + VILLAGER_PROFESSION.xpPerWorkTick;
+        const nextStars = Math.max(Number(v.stars) || 0, starsForXp(nextXp));
+        await db('villagers').where('id', v.id).update({ xp: nextXp, stars: nextStars });
+      }
+
       if (!config?.produces) continue;
 
       for (const [resource, ratePerHour] of Object.entries(config.produces)) {
